@@ -18,13 +18,13 @@ class Chip8{
         uint8_t delayTimer = 0;
         uint8_t soundTimer = 0;
 
-        void timerCycle();
-
         std::array<bool, 16> keys{};
 
-        void executeOpcode(uint16_t opcode);
-
         std::array<std::array<uint8_t, 64>, 32> framebuffer{};
+
+        void timerCycle();
+
+        void executeOpcode(uint16_t opcode);
 
         void drawSprite(uint8_t x, uint8_t y, uint8_t height);
 };
