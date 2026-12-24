@@ -1,6 +1,17 @@
 #include "chip8.hpp"
 #include <cstdlib> 
+#include <chrono>
+#include <thread>
 
+using Clock = std::chrono::steady_clock;
+
+Clock::time_point lastTimerUpdate;
+
+void Chip8::initialize(){
+    lastTimerUpdate = Clock::now();
+}
+
+// perform one step of the fetch-decode-execute cycle
 void Chip8::cycle(){
     uint16_t opcode = (memory[PC] << 8) | memory[PC + 1];
 
@@ -9,6 +20,27 @@ void Chip8::cycle(){
     executeOpcode(opcode);
 }
 
+// decrement delay and sound timer while they're active at a frequency of 60 Hz
+void Chip8::timerCycle(){
+    auto currentTime = Clock::now();
+
+    auto elapsed = std::chrono::duration<double>{
+        currentTime - lastTimerUpdate
+    }.count();
+
+    if(elapsed >= 1.0 / 60.0){
+        if(delayTimer > 0){
+            --delayTimer;
+        }
+        
+        if(soundTimer > 0){
+            --soundTimer;
+        }
+        lastTimerUpdate = currentTime;
+    }
+}
+
+// decode and execute opcode
 void Chip8::executeOpcode(uint16_t opcode){
     uint8_t a = (opcode & 0x0F00) >> 8;
     uint8_t b = (opcode & 0x00F0) >> 4;
@@ -21,6 +53,11 @@ void Chip8::executeOpcode(uint16_t opcode){
         case 0x0000:
             switch(opcode & 0x00FF){
                 case 0x00E0:
+                    for(int i = 0 ; i < 32;  i++){
+                        for(int j = 0; j < 64; j++){
+                            framebuffer[i][j] = 0; 
+                        }
+                    }
                     break;
 
                 case 0x00EE:
@@ -220,5 +257,30 @@ void Chip8::executeOpcode(uint16_t opcode){
                     break;
             }
             break;
+    }
+}
+
+// draw height number of rows starting at column x and row y
+void Chip8::drawSprite(uint8_t x, uint8_t y, uint8_t height){
+    V[0xF] = 0;
+
+    for(int i = 0; i < height; i++){
+        uint8_t row = memory[I + i];
+
+        for(int j = 7; j >= 0; j--){
+            uint8_t bit = (row >> j) & 1;
+
+            // bits are wrapped around if they fall off the screen
+            int screenY = (y + 1) % 32;
+            int screenX = (x + (7 - j)) % 64;
+
+            if(bit == 1){
+                if(framebuffer[screenY][screenX] == 0){ // collision detection 
+                    V[0xF] = 1;
+                }
+
+                framebuffer[screenY][screenX] ^= 1;
+            }
+        }
     }
 }

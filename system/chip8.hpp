@@ -23,7 +23,8 @@ class Chip8{
         std::array<bool, 16> keys{};
 
         void executeOpcode(uint16_t opcode);
-        void drawSprite(uint8_t x, uint8_t y, uint8_t height);
 
-        std::array<uint8_t, 16> keys;
+        std::array<std::array<uint8_t, 64>, 32> framebuffer{};
+
+        void drawSprite(uint8_t x, uint8_t y, uint8_t height);
 };
