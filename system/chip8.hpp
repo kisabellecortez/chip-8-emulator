@@ -1,10 +1,20 @@
 #include <array>
 #include <cstdint>
+#include <string>
 
 class Chip8{
     public:
         void initialize();
+
+        bool loadROM(const std::string& filename);
+
         void cycle();
+
+        void timerCycle();
+
+        void setKey(uint8_t key, bool pressed);
+
+        const std::array<std::array<uint8_t, 64>, 32>& getFrameBuffer() const;
 
     private:
         std::array<uint8_t, 4096> memory{};
@@ -21,8 +31,6 @@ class Chip8{
         std::array<bool, 16> keys{};
 
         std::array<std::array<uint8_t, 64>, 32> framebuffer{};
-
-        void timerCycle();
 
         void executeOpcode(uint16_t opcode);
 

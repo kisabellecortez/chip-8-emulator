@@ -8,6 +8,11 @@ int main(int argc, char* argv[]){
     Chip8 chip8;
     chip8.initialize();
 
+    if(!chip8.loadROM("roms/spacejam.ch8")){
+        std::cout << "Failed to load ROM!" << std::endl;
+        return 1;
+    }
+
     if(SDL_Init(SDL_INIT_VIDEO) < 0){
         std::cerr << "SDL initializaion failed: " << SDL_GetError() << std::endl;
         return 1;
@@ -31,7 +36,7 @@ int main(int argc, char* argv[]){
     SDL_Renderer* renderer = SDL_CreateRenderer(
         window, 
         -1,
-        SDL_RENDERER_ACCELERATED
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
     );
 
     if(renderer == nullptr){
@@ -50,25 +55,25 @@ int main(int argc, char* argv[]){
         {SDLK_3, 0x3},
         {SDLK_4, 0xC},
 
-        {SDLK_Q, 0x4},
-        {SDLK_W, 0x5},
-        {SDLK_E, 0x6},
-        {SDLK_R, 0xD},
+        {SDLK_q, 0x4},
+        {SDLK_w, 0x5},
+        {SDLK_e, 0x6},
+        {SDLK_r, 0xD},
 
-        {SDLK_A, 0x7},
-        {SDLK_S, 0x8},
-        {SDLK_D, 0x9},
-        {SDLK_F, 0xE},
+        {SDLK_a, 0x7},
+        {SDLK_s, 0x8},
+        {SDLK_d, 0x9},
+        {SDLK_f, 0xE},
 
-        {SDLK_Z, 0xA},
-        {SDLK_X, 0x0},
-        {SDLK_C, 0xB},
-        {SDLK_V, 0xF},
+        {SDLK_z, 0xA},
+        {SDLK_x, 0x0},
+        {SDLK_c, 0xB},
+        {SDLK_v, 0xF},
     };
 
     bool running = true;
 
-    constexpr double CPU_INTERVAL = 1.0 / 700.0;
+    constexpr double CPU_INTERVAL = 1.0 / 2000.0;
 
     auto lastCPUUpdate = std::chrono::steady_clock::now();
 
@@ -83,13 +88,13 @@ int main(int argc, char* argv[]){
                 running = false;
             }
 
-            if(event.type == SDL_KEYDOWN || event.type == SDL_KEYIUP){
+            if(event.type == SDL_KEYDOWN || event.type == SDL_KEYUP){
                 if(event.key.repeat) continue;
 
                 auto key = keyMapping.find(event.key.keysym.sym);
 
                 if(key != keyMapping.end()){
-                    chip8.keys[key->second] = (event.type == SDL_KEYDOWN);
+                    chip8.setKey(key->second, event.type == SDL_KEYDOWN);
                 }
             }
         }
@@ -119,15 +124,13 @@ int main(int argc, char* argv[]){
 
         for(int y = 0; y < 32; y++){
             for(int x = 0; x < 64; x++){
-                if(chip8.framebuffer[y][x] == 1){
+                if(chip8.getFrameBuffer()[y][x] == 1){
                     SDL_RenderDrawPoint(renderer, x, y);
                 }
             }
         }
 
         SDL_RenderPresent(renderer);
-        
-        SDL_Delay(1);
     }
 
     SDL_DestroyRenderer(renderer);
