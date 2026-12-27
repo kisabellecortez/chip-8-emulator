@@ -1,7 +1,9 @@
 #include "chip8.hpp"
-#include <cstdlib> 
+#include <stdlib.h>
 #include <chrono>
 #include <thread>
+#include <fstream>
+#include <string>
 
 using Clock = std::chrono::steady_clock;
 
@@ -9,6 +11,32 @@ Clock::time_point lastTimerUpdate;
 
 void Chip8::initialize(){
     lastTimerUpdate = Clock::now();
+}
+
+// load ROM file
+bool Chip8::loadROM(const std::string& filename){
+    std::ifstream file(filename, std::ios::binary | std::ios::ate);
+
+    if(!file.is_open()){
+        return false;
+    }
+
+    std::streamsize size = file.tellg();
+
+    if(size <= 0 || size > memory.size() - 0x200){
+        return false;
+    }
+
+    file.seekg(0, std::ios::beg);
+
+    file.read(
+        reinterpret_cast<char*>(&memory[0x200]),
+        size
+    );
+
+    PC = 0x200;
+
+    return file.good();
 }
 
 // perform one step of the fetch-decode-execute cycle
@@ -38,6 +66,18 @@ void Chip8::timerCycle(){
         }
         lastTimerUpdate = currentTime;
     }
+}
+
+// set key pressed value
+void Chip8::setKey(uint8_t key, bool pressed){
+    if(key < 16){
+        keys[key] = pressed;
+    }
+}
+
+// reference framebuffer
+const std::array<std::array<uint8_t, 64>, 32>& Chip8::getFrameBuffer() const{
+    return framebuffer;
 }
 
 // decode and execute opcode
@@ -271,11 +311,11 @@ void Chip8::drawSprite(uint8_t x, uint8_t y, uint8_t height){
             uint8_t bit = (row >> j) & 1;
 
             // bits are wrapped around if they fall off the screen
-            int screenY = (y + 1) % 32;
+            int screenY = (y + i) % 32;
             int screenX = (x + (7 - j)) % 64;
 
             if(bit == 1){
-                if(framebuffer[screenY][screenX] == 0){ // collision detection 
+                if(framebuffer[screenY][screenX] == 1){ // collision detection 
                     V[0xF] = 1;
                 }
 
